@@ -1,0 +1,886 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Copilot SA360 · Mind Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400&family=Spectral:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4efe6;
+    --bg-2: #ebe3d4;
+    --ink: #22201d;
+    --ink-2: #4a4641;
+    --muted: #8a8378;
+    --rule: #d9cfbd;
+
+    --sage: #6f8a6a;
+    --sage-2: #4f6a4a;
+    --sage-soft: #d6e0d0;
+
+    --terra: #b0553a;
+    --terra-2: #8a3f28;
+    --terra-soft: #ecd1c5;
+
+    --amber: #b8842c;
+    --amber-2: #8a5f18;
+    --amber-soft: #ecd9b5;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: 'Spectral', Georgia, serif; }
+
+  /* Too-small guard */
+  .too-small { display: none; }
+  @media (max-width: 1023px) {
+    .app { display: none; }
+    .too-small {
+      display: flex; align-items: center; justify-content: center;
+      height: 100%; padding: 2rem; text-align: center;
+      font-family: 'Fraunces', serif; font-size: 1.1rem; color: var(--ink-2);
+    }
+  }
+
+  /* Layout */
+  .app { display: grid; grid-template-rows: auto 1fr; height: 100vh; }
+
+  header.bar {
+    display: flex; align-items: center; gap: 1.25rem;
+    padding: 0.85rem 1.5rem;
+    border-bottom: 1px solid var(--rule);
+    background: var(--bg);
+    z-index: 10;
+  }
+  .brand {
+    font-family: 'Fraunces', serif; font-weight: 600; font-size: 1.15rem;
+    letter-spacing: -0.01em;
+  }
+  .brand em { font-style: italic; color: var(--ink-2); font-weight: 400; }
+  .bar .spacer { flex: 1; }
+
+  .search {
+    display: flex; align-items: center; gap: 0.5rem;
+    background: var(--bg-2); border: 1px solid var(--rule);
+    border-radius: 999px; padding: 0.35rem 0.9rem;
+    width: 320px;
+  }
+  .search input {
+    border: 0; outline: 0; background: transparent;
+    font: inherit; color: var(--ink); width: 100%;
+    font-family: 'Spectral', serif; font-size: 0.95rem;
+  }
+  .search svg { opacity: 0.5; flex-shrink: 0; }
+
+  .btn {
+    font-family: 'Fraunces', serif; font-size: 0.85rem;
+    background: transparent; color: var(--ink-2);
+    border: 1px solid var(--rule); border-radius: 999px;
+    padding: 0.4rem 0.9rem; cursor: pointer;
+    letter-spacing: 0.01em;
+    transition: all 0.15s ease;
+  }
+  .btn:hover { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+  .legend {
+    display: flex; gap: 1rem; align-items: center;
+    font-family: 'Fraunces', serif; font-size: 0.78rem; color: var(--muted);
+  }
+  .legend .dot {
+    display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+    margin-right: 0.35rem; vertical-align: middle;
+  }
+  .legend .dot.sage { background: var(--sage); }
+  .legend .dot.terra { background: var(--terra); }
+  .legend .dot.amber { background: var(--amber); }
+
+  /* Main stage */
+  main {
+    position: relative; overflow: auto; padding: 3rem 3rem 6rem 3rem;
+    transition: padding-bottom 0.35s cubic-bezier(.2,.8,.2,1);
+  }
+  body.panel-open main { padding-bottom: calc(24vh + 3rem); }
+
+  /* SVG connectors */
+  svg.wires {
+    position: absolute; top: 0; left: 0;
+    pointer-events: none;
+    overflow: visible;
+  }
+  svg.wires path {
+    fill: none; stroke-width: 1.5;
+    transition: stroke 0.2s ease, opacity 0.2s ease;
+  }
+  svg.wires path.cross {
+    stroke-dasharray: 5 5;
+    stroke-width: 1.25;
+    opacity: 0.45;
+  }
+  svg.wires .cross-arrow { fill: var(--ink); opacity: 0.55; }
+  svg.wires .cross-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px; fill: var(--muted);
+    letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  svg.wires path.dim { opacity: 0.12; }
+  svg.wires path.active { opacity: 1; stroke-width: 2.2; }
+
+  /* Tree */
+  .tree {
+    position: relative; display: inline-block; min-width: 100%;
+  }
+  .branch { display: flex; align-items: flex-start; gap: 2.5rem; margin-bottom: 1.2rem; }
+  .children { display: flex; flex-direction: column; gap: 0.6rem; }
+
+  /* Nodes */
+  .node {
+    position: relative;
+    background: var(--bg-2);
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    padding: 0.65rem 0.95rem;
+    cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    user-select: none;
+    max-width: 280px;
+    font-family: 'Spectral', serif;
+    font-size: 0.92rem;
+    line-height: 1.3;
+    color: var(--ink);
+  }
+  .node:hover { transform: translateX(2px); box-shadow: 0 4px 14px rgba(0,0,0,0.06); }
+  .node.selected { box-shadow: 0 0 0 2px var(--ink) inset, 0 6px 18px rgba(0,0,0,0.08); }
+  .node .toggle {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 16px; height: 16px; margin-right: 0.4rem;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .node.leaf .toggle { opacity: 0.25; }
+  .node .label { font-family: 'Fraunces', serif; font-weight: 500; letter-spacing: -0.005em; }
+  .node .kicker {
+    display: block; font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem; color: var(--muted); text-transform: uppercase;
+    letter-spacing: 0.1em; margin-bottom: 0.15rem;
+  }
+
+  /* Dim when search active */
+  .dimmed { opacity: 0.22; filter: saturate(0.4); }
+  .match { box-shadow: 0 0 0 2px var(--amber-2); background: #fff5dc; }
+
+  /* Level 0 — root */
+  .node.l0 {
+    background: var(--ink); color: var(--bg);
+    border-color: var(--ink);
+    padding: 1.1rem 1.4rem;
+    max-width: 240px;
+  }
+  .node.l0 .label { font-size: 1.35rem; font-weight: 600; font-style: italic; }
+  .node.l0 .kicker { color: rgba(244,239,230,0.55); }
+
+  /* Level 1 — branches */
+  .node.l1 {
+    padding: 0.9rem 1.1rem;
+    max-width: 260px;
+  }
+  .node.l1 .label { font-size: 1.05rem; font-weight: 600; }
+
+  .branch-sage .node.l1 { background: var(--sage); color: #fff; border-color: var(--sage-2); }
+  .branch-sage .node.l1 .kicker { color: rgba(255,255,255,0.6); }
+  .branch-sage .node.l2 { background: var(--sage-soft); border-color: #b8c9b1; }
+  .branch-sage .node.l3, .branch-sage .node.l4 { border-left: 3px solid var(--sage); }
+
+  .branch-terra .node.l1 { background: var(--terra); color: #fff; border-color: var(--terra-2); }
+  .branch-terra .node.l1 .kicker { color: rgba(255,255,255,0.6); }
+  .branch-terra .node.l2 { background: var(--terra-soft); border-color: #d9b5a6; }
+  .branch-terra .node.l3, .branch-terra .node.l4 { border-left: 3px solid var(--terra); }
+
+  .branch-amber .node.l1 { background: var(--amber); color: #fff; border-color: var(--amber-2); }
+  .branch-amber .node.l1 .kicker { color: rgba(255,255,255,0.6); }
+  .branch-amber .node.l2 { background: var(--amber-soft); border-color: #d9c18a; }
+  .branch-amber .node.l3, .branch-amber .node.l4 { border-left: 3px solid var(--amber); }
+
+  /* Cardinal node — Cohort Completion */
+  .node.cardinal {
+    background: #fff;
+    border: 2px solid var(--terra-2);
+    box-shadow: 0 0 0 6px rgba(176,85,58,0.12), 0 8px 24px rgba(176,85,58,0.15);
+    position: relative;
+  }
+  .node.cardinal::before {
+    content: "★"; position: absolute; top: -10px; left: -10px;
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--terra-2); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.7rem; line-height: 1;
+  }
+  .node.cardinal .label { font-weight: 600; color: var(--terra-2); }
+
+  /* Goal vs Target — special shape treatment */
+  .node.goal-vs-target {
+    background: repeating-linear-gradient(
+      -45deg,
+      #fff 0 6px,
+      #fbf3e8 6px 12px
+    );
+    border: 1.5px dashed var(--ink);
+    border-radius: 4px;
+  }
+
+  /* Node-level markers */
+  .chip {
+    display: inline-block; font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem; padding: 1px 6px; border-radius: 3px;
+    background: rgba(0,0,0,0.08); color: var(--ink-2);
+    margin-left: 0.3rem; vertical-align: middle;
+    text-transform: uppercase; letter-spacing: 0.08em;
+  }
+
+  /* Side panel — opens from bottom */
+  aside.panel {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    height: 24vh; max-height: 280px; min-height: 160px;
+    background: var(--bg);
+    border-top: 1px solid var(--rule);
+    box-shadow: 0 -12px 40px rgba(0,0,0,0.06);
+    transform: translateY(100%); transition: transform 0.35s cubic-bezier(.2,.8,.2,1);
+    z-index: 20; overflow-y: auto;
+    display: grid; grid-template-columns: minmax(280px, 1fr) 2fr;
+    gap: 0;
+  }
+  aside.panel.open { transform: translateY(0); }
+  .panel-head {
+    padding: 1rem 1.5rem 0.9rem;
+    border-right: 1px solid var(--rule);
+    background: var(--bg-2);
+  }
+  .panel-head .tag {
+    font-family: 'JetBrains Mono', monospace; font-size: 0.7rem;
+    text-transform: uppercase; letter-spacing: 0.12em;
+    color: var(--muted);
+  }
+  .panel-head h2 {
+    font-family: 'Fraunces', serif; font-weight: 500;
+    font-size: 1.25rem; margin: 0.3rem 0 0.5rem;
+    letter-spacing: -0.015em; line-height: 1.15;
+  }
+  .panel-head .path {
+    font-family: 'JetBrains Mono', monospace; font-size: 0.7rem;
+    color: var(--muted); margin-bottom: 0.6rem;
+  }
+  .panel-body {
+    padding: 1rem 1.5rem 1.25rem;
+    font-family: 'Spectral', serif; font-size: 0.95rem;
+    line-height: 1.55; color: var(--ink-2);
+  }
+  .panel-close {
+    position: absolute; top: 1rem; right: 1rem;
+    background: transparent; border: 0; cursor: pointer;
+    color: var(--muted); font-size: 1.4rem; padding: 0.3rem 0.55rem;
+    border-radius: 50%;
+  }
+  .panel-close:hover { background: var(--bg-2); color: var(--ink); }
+
+  /* Branch color accent in panel — left edge stripe */
+  .panel { border-top-width: 3px; border-top-style: solid; border-top-color: var(--rule); }
+  .panel.sage { border-top-color: var(--sage); }
+  .panel.terra { border-top-color: var(--terra); }
+  .panel.amber { border-top-color: var(--amber); }
+  .panel.ink { border-top-color: var(--ink); }
+  .panel .tag-accent { padding: 2px 8px; border-radius: 3px; color: #fff; font-weight: 500; }
+  .panel.sage .tag-accent { background: var(--sage); }
+  .panel.terra .tag-accent { background: var(--terra); }
+  .panel.amber .tag-accent { background: var(--amber); }
+  .panel.ink .tag-accent { background: var(--ink); }
+
+  /* Footer hint */
+  .hint {
+    position: fixed; bottom: 0.9rem; left: 1.5rem;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.7rem;
+    color: var(--muted); letter-spacing: 0.05em;
+  }
+</style>
+</head>
+<body>
+
+<div class="too-small">
+  This map is dense and designed for laptop screens or larger (&ge; 1024px).
+  Please open it on a wider display.
+</div>
+
+<div class="app">
+  <header class="bar">
+    <div class="brand">Copilot <em>SA360</em> · mind map</div>
+
+
+    <div class="legend">
+      <span><span class="dot sage"></span>Strategy Steering</span>
+      <span><span class="dot terra"></span>SA360 Application</span>
+      <span><span class="dot amber"></span>Feedback Loop</span>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="search">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+      <input id="q" type="search" placeholder="search a concept…" autocomplete="off" />
+    </div>
+    <button class="btn" id="expandAll">Expand all</button>
+    <button class="btn" id="collapseAll">Collapse all</button>
+  </header>
+
+  <main id="stage">
+    <svg class="wires" id="wires"></svg>
+    <div class="tree" id="tree"></div>
+  </main>
+</div>
+
+<aside class="panel" id="panel">
+  <button class="panel-close" id="panelClose" aria-label="Close">×</button>
+  <div class="panel-head">
+    <div class="tag"><span class="tag-accent" id="panelTag">NODE</span></div>
+    <h2 id="panelTitle"></h2>
+    <div class="path" id="panelPath"></div>
+  </div>
+  <div class="panel-body" id="panelBody"></div>
+</aside>
+
+<div class="hint">click = open · ◀▶ expand · search = highlight</div>
+
+<script>
+/* ================== DATA ================== */
+
+const DATA = {
+  id: 'root', level: 0, branch: 'ink',
+  label: 'Copilot SA360',
+  desc: "Two-phase system that automates Lastminute's weekly strategy steering on SA360 channels. Phase 1 decides in business language; Phase 2 translates the decision into technical changes to the ROAS targets of the bid strategies. A feedback loop fuels continuous learning.",
+  children: [
+    {
+      id: 'p1', level: 1, branch: 'sage',
+      label: 'Phase 1 · Strategy Steering',
+      desc: "Conversational phase that reviews the performance of the closed week and decides the new ROAS goal for each market × product perimeter. The interface is a chat with the SEM team.",
+      children: [
+        {
+          id: 'p1-in', level: 2, branch: 'sage',
+          label: 'Inputs',
+          desc: "Everything the phase needs to reason. A mix of structured data (budget, actuals) and conversational context (directives, team notes).",
+          children: [
+            {
+              id: 'p1-in-budget', level: 3, branch: 'sage',
+              label: 'Reference budget',
+              desc: "The annual financial plan defined by Finance at the end of the previous year. It contains the performance targets for every market × product × channel combination. It is NOT a spending cap: it is a performance target. Note on terminology — at Lastminute 'budget' refers to the overall plan, not a cost constraint.",
+              children: [
+                { id:'p1-in-budget-kpi', level:4, branch:'sage', label:'Target bookings / cost / AMC3 / PMC3', desc:"The four main financial KPIs with associated target values. Bookings = number of bookings. Cost = planned marketing spend. AMC3 = revenue net of internal costs (not GTV). PMC3 = profit net of marketing costs."},
+                { id:'p1-in-budget-gran', level:4, branch:'sage', label:'Broken down by day / week / month / quarter', desc:"The budget is spread at daily granularity but the team mostly uses weekly and monthly views. The daily breakdown is inaccurate for moving seasonality (Easter, weekdays that slip across months)."},
+              ]
+            },
+            {
+              id: 'p1-in-dir', level: 3, branch: 'sage',
+              label: 'Top-down directives (via conversation)',
+              desc: "Strategic directives are not an automated feed: they reach the copilot through the chat with the SEM team when the weekly session opens. They are key elements that modulate the entire decision logic.",
+              children: [
+                { id:'p1-in-dir-mode', level:4, branch:'sage', label:'Directive: protect_profit / push_volumes / neutral', desc:"Current strategic mode. Protect_profit is Lastminute's default (prioritizes PMC3). Push_volumes flips the asymmetry (accepts profit loss to chase volumes). Neutral keeps balance. It can change in response to market dynamics or C-level directives."},
+                { id:'p1-in-dir-ov', level:4, branch:'sage', label:'Budget overrides', desc:"Ad-hoc instructions that overwrite the reference budget. Example: 'in June spend 20% more than planned because the top decided so'. Tracked in the session log for audit and feedback loop purposes."},
+                { id:'p1-in-dir-ex', level:4, branch:'sage', label:'Ad-hoc exclusions', desc:"Perimeters or campaigns the team prefers to manage manually in that specific iteration. Example: 'this week exclude hotel_hotelname because we're testing a manual strategy'. Not permanent — valid for a single session."},
+              ]
+            },
+            {
+              id: 'p1-in-mcs', level: 3, branch: 'sage',
+              label: 'MCS performance data',
+              desc: "Official source of Lastminute's KPIs. MCS is the internal dataset consolidated from the EPM database. It provides both actuals and budget targets in the same table.",
+              children: [
+                { id:'p1-in-mcs-1', level:4, branch:'sage', label:'Primary KPIs: AMC3 vs budget, PMC3 vs budget', desc:"The two most important operational gaps. In Maria's spreadsheet they correspond to columns M and P. They are the variables that drive steering decisions."},
+                { id:'p1-in-mcs-2', level:4, branch:'sage', label:'Secondary KPIs: ABV, conversion rate, unitary AMC3/PMC3', desc:"Signals about the quality of performance beyond totals. ABV = average booking value. Conversion rate = sessions that convert. Unitary AMC3/PMC3 = average revenue/profit per booking. They contextualize the surface-level readings."},
+                { id:'p1-in-mcs-3', level:4, branch:'sage', label:'Traffic KPIs: RBF, PTS', desc:"RBF = booking funnel entries, attributable to product category. PTS = total sessions, not attributable to product. Tracks the user-intent trend."},
+              ]
+            },
+          ]
+        },
+        {
+          id: 'p1-logic', level: 2, branch: 'sage',
+          label: 'Decision logic',
+          desc: "The core of Phase 1 reasoning. Asymmetric decision tree on two main variables (AMC3 vs budget, PMC3 vs budget) with contextual modifiers.",
+          children: [
+            {
+              id: 'p1-tree', level: 3, branch: 'sage',
+              label: 'Asymmetric decision tree',
+              desc: "Four base scenarios built on the two main variables. The asymmetry is structural: the default is always to protect profit rather than chase revenue.",
+              children: [
+                { id:'p1-tree-best', level:4, branch:'sage', label:'Best scenario (AMC3 ↑ · PMC3 ↑) → grow', desc:"Both KPIs above budget. Action: lower the perimeter's ROAS goal to grow spend by exploiting the headroom. It's the only scenario where spend is expanded by default."},
+                { id:'p1-tree-over', level:4, branch:'sage', label:'Overspending (AMC3 ↑ · PMC3 ↓) → cut cost', desc:"Revenue ok, profit below. You're buying revenue too expensively. Action: raise the ROAS goal to cut spend on the less efficient segments."},
+                { id:'p1-tree-under', level:4, branch:'sage', label:'Underperforming (AMC3 ↓ · PMC3 ↓) → protect PMC3', desc:"Typical crisis case. Both below budget. Lastminute default: do NOT push volumes to recover revenue, instead cut cost to protect profit. Recovering lost PMC3 is harder than recovering lost AMC3."},
+                { id:'p1-tree-rare', level:4, branch:'sage', label:'Rare (AMC3 ↓ · PMC3 ↑) → moderate spend', desc:"Revenue below, profit above. You've cut too much. Action: moderate spend to recover volumes. Rare in practice because low AMC3 usually drags PMC3 down as well."},
+              ]
+            },
+            { id:'p1-asym', level:3, branch:'sage', label:'Key asymmetry · protect PMC3 first', desc:"Structural principle at Lastminute. Lost profitability is 'burned' (PMC3 is an unrecoverable flow quantity), whereas lost revenue is 'postponed' (the customer can come back, seasonal momentum can open recovery windows). The default is therefore to protect PMC3 even at the cost of leaving AMC3 on the table."},
+            {
+              id: 'p1-mod', level: 3, branch: 'sage',
+              label: 'Default modifiers',
+              desc: "Factors that can alter or flip the base rule, to be combined with the decision tree.",
+              children: [
+                { id:'p1-mod-dir', level:4, branch:'sage', label:'Current directive (may flip the default)', desc:"If the directive is push_volumes, the protect-PMC3 asymmetry is suspended and profit loss is accepted in order to chase growth. Typically required under competitive pressure or seasonal momentum."},
+                { id:'p1-mod-floor', level:4, branch:'sage', label:'Market floor (kill-the-market)', desc:"Competitive markets like DE and UK have a minimum spend threshold below which cost-cutting becomes destructive: impression share is lost, learning algorithms lose signal, and regaining position costs far more than the savings."},
+                { id:'p1-mod-sea', level:4, branch:'sage', label:'Seasonality and ABV', desc:"Rising ABV or pre-summer periods justify higher spend even in apparently under-performing scenarios. Market momentum is a signal that complements the financial KPIs."},
+                { id:'p1-mod-cr', level:4, branch:'sage', label:'Rising conversion rate', desc:"If conversion rate has been growing over the last 30 days, it's an 'assist' that justifies more spend regardless of performance KPIs. It signals a favorable moment worth exploiting."},
+              ]
+            },
+          ]
+        },
+        {
+          id: 'p1-out', level: 2, branch: 'sage',
+          label: 'Output · JSON to Phase 2',
+          desc: "The whole phase produces a minimal structured output: for each perimeter, the NEW ROAS GOAL. Nothing else is passed to the next phase as an operational constraint. The expected spend delta, if any, is tracked as a qualitative expectation.",
+          children: [
+            { id:'p1-out-schema', level:3, branch:'sage', label:'Payload structure', desc:"JSON contract between the two phases. Main fields: iteration_date, perimeter, strategic_directive, exclusions, and a list of recommendations with roas_goal_current, roas_goal_new, rationale. It is the only formal bridge between the business conversation and the technical system."},
+            { id:'p1-out-boundary', level:3, branch:'sage', label:'Contract boundary', desc:"Phase 1 does NOT instruct Phase 2 on HOW to reach the goal. It only passes the strategic target. The Phase 2 optimizer figures out the how on its own, leveraging the headroom of the bid strategies.", isGoalStrategic: true},
+          ]
+        },
+      ]
+    },
+    {
+      id: 'p2', level: 1, branch: 'terra',
+      label: 'Phase 2 · SA360 Application',
+      desc: "Technical phase that receives the ROAS goal from Phase 1 and translates it into changes to the ROAS targets of the individual bid strategies. The final output is a bulksheet CSV uploaded to SA360 via sFTP.",
+      children: [
+        { id:'p2-in', level:2, branch:'terra', label:'Input · ROAS goal from Phase 1', desc:"The only operational parameter the phase receives. The spend delta emerges as a consequence of the optimization; it is not specified upfront." },
+        {
+          id: 'p2-per', level: 2, branch: 'terra',
+          label: 'Perimeter resolution',
+          desc: "Deterministic step that identifies which SA360 bid strategies belong to the market × product perimeter received from Phase 1.",
+          children: [
+            { id:'p2-per-name', level:3, branch:'terra', label:'Naming-convention filter', desc:"Bid strategies have encoded names (e.g. DE_hotel_destination_sunbeach) that express market, product, and campaign type. A filter on these metadata produces the in-scope list."},
+            { id:'p2-per-brand', level:3, branch:'terra', label:'Policy exclusions (brand)', desc:"Some campaigns are permanently excluded from automatic optimization. Typically brand campaigns, which the team handles manually because they follow different logic (often CPA instead of ROAS target)."},
+            { id:'p2-per-adhoc', level:3, branch:'terra', label:'Ad-hoc exclusions from Phase 1', desc:"Exclusions valid only for the current session, communicated by the team in the Phase 1 chat (e.g. 'this week exclude hotelname'). Removed at the next session unless reiterated."},
+          ]
+        },
+        {
+          id: 'p2-cohort', level: 2, branch: 'terra', cardinal: true,
+          label: 'Statistical model · Cohort Completion',
+          desc: "[KEYSTONE NODE] The statistical model that makes the whole optimization possible. It corrects the raw ROAS of the last 30 days to account for conversion lag — the delay between click and booking, which varies widely across segments. Without this correction, the headroom ranking would be distorted and the optimization would produce noise.",
+          children: [
+            { id:'p2-co-prob', level:3, branch:'terra', label:'Problem solved · conversion lag', desc:"Clicks generate bookings with distributed delay: a few days for Brand, more than two weeks for Generic/Competitor. The raw 30-day ROAS is therefore systematically underestimated on slow-maturing segments. Today Lastminute compensates by cutting the last 7 days — a coarse rule that penalizes Brand and does not correct Generic enough."},
+            { id:'p2-co-in', level:3, branch:'terra', label:'Input · historical click-level data', desc:"12+ weeks of click-grain history, with GCLID as the join key to bookings. Requires a visits table joinable with EL_BOOKING_BQ. If not available, fallback to historical snapshots of EL_ALL_ADGROUP_PERFORMANCE."},
+            { id:'p2-co-seg', level:3, branch:'terra', label:'Segmentation · product × campaign_type × device', desc:"Base segmentation dimensions (~60 theoretical cells for the pilot). Each cell has its own maturation curve. Fallback to higher hierarchical levels for thin segments (<30 bookings)."},
+            { id:'p2-co-met', level:3, branch:'terra', label:'Method · parametric maturation curves', desc:"Weibull distribution as default, estimated via maximum likelihood on mature cohorts (clicks at least 30 days old). Empirically evaluable alternatives: Gamma, log-normal. Kaplan-Meier and LightGBM survival as candidates for V2."},
+            { id:'p2-co-out', level:3, branch:'terra', label:'Output · True ROAS + 90% CI', desc:"For each in-scope bid strategy: ROAS corrected for conversion lag + 90% confidence interval. Bid strategies with wide CIs are flagged as uncertain and excluded from optimization actions."},
+          ]
+        },
+        {
+          id: 'p2-head', level: 2, branch: 'terra',
+          label: 'Headroom computation',
+          desc: "Measures how much each bid strategy is performing above the perimeter's strategic goal. It is the metric that drives the optimization.",
+          children: [
+            { id:'p2-head-f', level:3, branch:'terra', label:'Formula · headroom(BS) = True ROAS(BS) − perimeter_goal', desc:"Measures the 'slack' of each bid strategy. True ROAS comes from the statistical model. The goal comes from Phase 1. Positive headroom = the BS can absorb more spend. Negative headroom = the BS is already at the limit."},
+            { id:'p2-head-r', level:3, branch:'terra', label:'Descending ranking', desc:"Bid strategies are ordered by headroom from highest to lowest. The optimizer will act starting from the top of the ranking."},
+            { id:'p2-head-ci', level:3, branch:'terra', label:'CI too wide → excluded', desc:"Bid strategies with a wide confidence interval are too uncertain to act on. Facing uncertainty, the system abstains: a wrong change costs both in wasted spend and in destabilizing Google's learning phase."},
+          ]
+        },
+        {
+          id: 'p2-opt', level: 2, branch: 'terra',
+          label: 'Target computation · Optimization',
+          desc: "The algorithm that manipulates the technical targets of individual bid strategies to make the weighted average of the perimeter converge to the strategic goal.",
+          children: [
+            { id:'p2-opt-dist', level:3, branch:'terra', goalTargetDistinction: true, label:'Critical distinction · Strategic goal vs Technical targets', desc:"A recurring source of confusion. The GOAL is UNIQUE, at the perimeter level, and comes from Phase 1 (e.g. 90% for hotel DE). The TARGETS are MANY, one per bid strategy — the technical parameters configured in SA360 (e.g. 95%, 110%, 80%). The optimizer manipulates the TARGETS to satisfy the GOAL."},
+            { id:'p2-opt-eq', level:3, branch:'terra', label:'Constraint · weighted_avg(ROAS) → goal', desc:"The equation the optimizer must satisfy: the weighted average of the ROAS of the perimeter's bid strategies (weighted by expected spend) must converge to the strategic goal."},
+            { id:'p2-opt-cap', level:3, branch:'terra', label:'±30% cap to avoid learning phase', desc:"Safety constraint. No bid strategy target may be changed by more than 30% relative to its current value. More aggressive changes destabilize SA360's learning algorithm for days."},
+            { id:'p2-opt-floor', level:3, branch:'terra', label:'Market floor', desc:"Structural constraint consistent with Phase 1 logic. In competitive markets total spend may not drop below a predefined floor, to avoid 'killing the market'."},
+          ]
+        },
+        {
+          id: 'p2-del', level: 2, branch: 'terra',
+          label: 'Delivery · bulksheet + sFTP',
+          desc: "The final operational step. The computed changes are materialized into a CSV and sent to Google SA360 for automatic ingestion.",
+          children: [
+            { id:'p2-del-csv', level:3, branch:'terra', label:'Bulksheet CSV generation', desc:"File containing only the modified rows (bid strategies with new ROAS target), with a minimal column schema per SA360 specification. Generated in memory, not persisted."},
+            { id:'p2-del-ftp', level:3, branch:'terra', label:'Upload via sFTP', desc:"Dedicated sFTP endpoint provided by Google SA360. A Read API + Write Bulksheet pattern consistent with the Mozart approach."},
+            { id:'p2-del-ing', level:3, branch:'terra', label:'Automatic Google ingestion', desc:"Google consumes the bulksheet from sFTP within a few minutes and applies the changes to the bid strategies. No manual intervention on the SA360 interface is required."},
+          ]
+        },
+      ]
+    },
+    {
+      id: 'fl', level: 1, branch: 'amber',
+      label: 'Feedback Loop',
+      desc: "Cross-cutting branch that spans both phases. It tracks every decision, measures the outcome, and fuels the system's learning. Crucial during the pilot to collect structured training data for future evolutions.",
+      children: [
+        {
+          id: 'fl-track', level: 2, branch: 'amber',
+          label: 'Decision tracking',
+          desc: "Every steering session and every application on SA360 produces artifacts tracked in a structured way.",
+          children: [
+            { id:'fl-track-log', level:3, branch:'amber', label:'Log inputs, outputs, rationale', desc:"For each iteration: inputs received (directives, MCS data), outputs produced (JSON to Phase 2, bulksheet), rationale for the decision (columns M/P, modifiers applied)."},
+            { id:'fl-track-snap', level:3, branch:'amber', label:'Snapshot of session directives', desc:"Directives collected conversationally at session opening are snapshotted into the iteration, so that it is possible to reconstruct afterwards the strategic context in which a given recommendation was produced."},
+          ]
+        },
+        {
+          id: 'fl-ar', level: 2, branch: 'amber',
+          label: 'Accept / Reject + rationale',
+          desc: "Explicit user-feedback mechanism. In advisor mode (Phase 1 of the rollout) the team validates or rejects each recommendation with a structured justification.",
+          children: [
+            { id:'fl-ar-rat', level:3, branch:'amber', label:'Structured rationale', desc:"When a recommendation is rejected, the team specifies the reason by choosing among predefined categories (e.g. 'manual strategy in progress', 'deviation from directive', 'insufficient data'). This avoids unprocessable free-text rationales."},
+            { id:'fl-ar-dash', level:3, branch:'amber', label:'Accept/reject rate dashboard', desc:"Aggregate view by segment, analyst, and period. Lets Maria monitor the quality of copilot recommendations and the consistency of team decisions."},
+          ]
+        },
+        {
+          id: 'fl-meas', level: 2, branch: 'amber',
+          label: 'Measurement at ~7 days',
+          desc: "A decision's outcome becomes measurable only after roughly a week, given the latency of impact. The copilot re-reads the data and evaluates.",
+          children: [
+            { id:'fl-meas-obs', level:3, branch:'amber', label:'Observed ROAS vs expected', desc:"Comparison between the actual weighted ROAS of the modified perimeter and the set ROAS goal. The gap is the signal used to update elasticity parameters."},
+            { id:'fl-meas-el', level:3, branch:'amber', label:'Update of elasticity parameters', desc:"The relationship 'I lower the target by X% → spend grows by Y%' is today a heuristic based on aggregate history. Each feedback cycle refines it incrementally with observed data from the specific bid strategy."},
+          ]
+        },
+        { id:'fl-v2', level:2, branch:'amber', label:'Training-data generation for V2', desc:"Strategic goal of the feedback loop. Phase 1 of the rollout produces a structured dataset of decisions + outcomes that does not exist at Lastminute today — it enables sophisticated modeling in V2 (spend/target elasticity per bid strategy, cross-campaign effects) that would be impossible to estimate on untracked historical data."},
+      ]
+    }
+  ]
+};
+
+/* Cross-branch dashed relations */
+const CROSS_LINKS = [
+  { from: 'p1-out',   to: 'p2-in',   label: 'contract' },
+  { from: 'p2-cohort',to: 'p2-head', label: 'feeds' },
+  { from: 'fl-meas-el', to: 'p2-opt',label: 'refines' },
+];
+
+/* ================== STATE ================== */
+
+const state = {
+  open: new Set(),   // expanded node ids
+  selectedId: null,
+  parentOf: new Map(),
+  byId: new Map(),
+};
+
+// index nodes, establish parents, initial expand (root + L1)
+(function index(node, parent) {
+  state.byId.set(node.id, node);
+  if (parent) state.parentOf.set(node.id, parent.id);
+  if (node.level <= 1) state.open.add(node.id);
+  (node.children || []).forEach(c => index(c, node));
+})(DATA, null);
+
+/* ================== RENDER ================== */
+
+const treeEl = document.getElementById('tree');
+const wiresEl = document.getElementById('wires');
+const stageEl = document.getElementById('stage');
+
+function render() {
+  treeEl.innerHTML = '';
+  const rootEl = buildBranch(DATA);
+  treeEl.appendChild(rootEl);
+  // wait for layout, draw wires
+  requestAnimationFrame(drawWires);
+}
+
+function buildBranch(node) {
+  const wrap = document.createElement('div');
+  wrap.className = `branch branch-${node.branch}`;
+  wrap.appendChild(buildNode(node));
+
+  const hasChildren = node.children && node.children.length;
+  if (hasChildren && state.open.has(node.id)) {
+    const kids = document.createElement('div');
+    kids.className = 'children';
+    node.children.forEach(c => kids.appendChild(buildBranch(c)));
+    wrap.appendChild(kids);
+  }
+  return wrap;
+}
+
+function buildNode(node) {
+  const el = document.createElement('div');
+  el.className = `node l${node.level}`;
+  el.dataset.id = node.id;
+  if (node.cardinal) el.classList.add('cardinal');
+  if (node.goalTargetDistinction) el.classList.add('goal-vs-target');
+  if (!(node.children && node.children.length)) el.classList.add('leaf');
+
+  const kids = node.children && node.children.length;
+  const isOpen = state.open.has(node.id);
+  const toggleChar = kids ? (isOpen ? '−' : '+') : '·';
+  const kicker = node.level === 0 ? 'ROOT' : `L${node.level}`;
+
+  el.innerHTML = `
+    <span class="kicker">${kicker}${node.cardinal ? ' · KEYSTONE' : ''}${node.goalTargetDistinction ? ' · DISTINCTION' : ''}</span>
+    <span class="toggle">${toggleChar}</span><span class="label">${escapeHtml(node.label)}</span>
+  `;
+
+  el.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (kids) {
+      if (state.open.has(node.id)) state.open.delete(node.id);
+      else state.open.add(node.id);
+    }
+    selectNode(node.id);
+    render();
+  });
+
+  return el;
+}
+
+/* ================== WIRES (SVG connectors) ================== */
+
+function drawWires() {
+  const stageRect = stageEl.getBoundingClientRect();
+  const stageScrollLeft = stageEl.scrollLeft;
+  const stageScrollTop = stageEl.scrollTop;
+
+  const totalWidth = stageEl.scrollWidth;
+  const totalHeight = stageEl.scrollHeight;
+  wiresEl.setAttribute('width', totalWidth);
+  wiresEl.setAttribute('height', totalHeight);
+  wiresEl.style.width = totalWidth + 'px';
+  wiresEl.style.height = totalHeight + 'px';
+  wiresEl.innerHTML = '';
+
+  const nodeEls = treeEl.querySelectorAll('.node');
+  const posById = new Map();
+  nodeEls.forEach(el => {
+    const r = el.getBoundingClientRect();
+    const left = r.left - stageRect.left + stageScrollLeft;
+    const top = r.top - stageRect.top + stageScrollTop;
+    posById.set(el.dataset.id, {
+      leftX: left, leftY: top + r.height / 2,
+      rightX: left + r.width, rightY: top + r.height / 2,
+      topX: left + r.width / 2, topY: top,
+      botX: left + r.width / 2, botY: top + r.height,
+      cx: left + r.width / 2, cy: top + r.height / 2,
+      w: r.width, h: r.height,
+    });
+  });
+
+  // Parent-child curves
+  function walk(node) {
+    if (!state.open.has(node.id)) return;
+    if (!node.children) return;
+    const p = posById.get(node.id);
+    node.children.forEach(c => {
+      const q = posById.get(c.id);
+      if (!p || !q) return;
+      drawCurve(p.rightX, p.rightY, q.leftX, q.leftY, colorFor(c.branch), false, c.id, node.id);
+      walk(c);
+    });
+  }
+  walk(DATA);
+
+  // Cross-branch dashed links — routed by dominant axis
+  CROSS_LINKS.forEach(link => {
+    const a = posById.get(link.from);
+    const b = posById.get(link.to);
+    if (!a || !b) return;
+    drawCrossLink(a, b, link);
+  });
+}
+
+function colorFor(branch) {
+  return ({
+    sage: '#6f8a6a',
+    terra: '#b0553a',
+    amber: '#b8842c',
+    ink:  '#22201d',
+  })[branch] || '#888';
+}
+
+function drawCurve(x1, y1, x2, y2, color, dashed, childId, parentId) {
+  const dx = Math.max(30, Math.abs(x2 - x1) * 0.45);
+  const d = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  p.setAttribute('d', d);
+  p.setAttribute('stroke', color);
+  if (dashed) p.setAttribute('class', 'cross');
+  p.dataset.child = childId;
+  p.dataset.parent = parentId;
+  wiresEl.appendChild(p);
+}
+
+function drawCrossLink(a, b, link) {
+  const dx = b.cx - a.cx;
+  const dy = b.cy - a.cy;
+  let x1, y1, x2, y2, c1x, c1y, c2x, c2y, angle;
+
+  if (Math.abs(dy) > Math.abs(dx) * 0.6) {
+    // Vertical routing — exit from top or bottom edge
+    const goingDown = dy > 0;
+    x1 = a.cx; y1 = goingDown ? a.botY : a.topY;
+    x2 = b.cx; y2 = goingDown ? b.topY : b.botY;
+    const offset = Math.max(40, Math.abs(dy) * 0.3);
+    c1x = x1; c1y = y1 + (goingDown ? offset : -offset);
+    c2x = x2; c2y = y2 - (goingDown ? offset : -offset);
+    angle = goingDown ? 90 : -90;
+  } else {
+    // Horizontal routing — exit from left or right edge
+    const goingRight = dx > 0;
+    x1 = goingRight ? a.rightX : a.leftX; y1 = a.cy;
+    x2 = goingRight ? b.leftX : b.rightX; y2 = b.cy;
+    const offset = Math.max(40, Math.abs(dx) * 0.35);
+    c1x = x1 + (goingRight ? offset : -offset); c1y = y1;
+    c2x = x2 - (goingRight ? offset : -offset); c2y = y2;
+    angle = goingRight ? 0 : 180;
+  }
+
+  const d = `M ${x1} ${y1} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${x2} ${y2}`;
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  p.setAttribute('d', d);
+  p.setAttribute('stroke', '#22201d');
+  p.setAttribute('class', 'cross');
+  p.dataset.child = link.to;
+  p.dataset.parent = link.from;
+  wiresEl.appendChild(p);
+
+  // Arrowhead at endpoint
+  const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+  const size = 6;
+  const pts = `0,-${size/1.4} ${size},0 0,${size/1.4}`;
+  arrow.setAttribute('points', pts);
+  arrow.setAttribute('class', 'cross-arrow');
+  arrow.setAttribute('transform', `translate(${x2},${y2}) rotate(${angle})`);
+  wiresEl.appendChild(arrow);
+
+  // Label at midpoint
+  if (link.label) {
+    const midX = (x1 + x2) / 2;
+    const midY = (y1 + y2) / 2;
+    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    text.setAttribute('x', midX);
+    text.setAttribute('y', midY - 4);
+    text.setAttribute('text-anchor', 'middle');
+    text.setAttribute('class', 'cross-label');
+    text.textContent = link.label;
+    // background rectangle for legibility
+    const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    const padX = 5, padY = 2;
+    const approxW = link.label.length * 5.5;
+    bg.setAttribute('x', midX - approxW / 2 - padX);
+    bg.setAttribute('y', midY - 12);
+    bg.setAttribute('width', approxW + padX * 2);
+    bg.setAttribute('height', 12);
+    bg.setAttribute('fill', 'var(--bg)');
+    bg.setAttribute('rx', '2');
+    wiresEl.appendChild(bg);
+    wiresEl.appendChild(text);
+  }
+}
+
+/* ================== SELECTION + PANEL ================== */
+
+const panel = document.getElementById('panel');
+const panelTitle = document.getElementById('panelTitle');
+const panelBody = document.getElementById('panelBody');
+const panelTag = document.getElementById('panelTag');
+const panelPath = document.getElementById('panelPath');
+document.getElementById('panelClose').addEventListener('click', () => {
+  panel.classList.remove('open');
+  document.body.classList.remove('panel-open');
+  state.selectedId = null;
+  document.querySelectorAll('.node.selected').forEach(n => n.classList.remove('selected'));
+});
+
+function selectNode(id) {
+  state.selectedId = id;
+  const n = state.byId.get(id);
+  if (!n) return;
+  panel.className = 'panel open ' + n.branch;
+  document.body.classList.add('panel-open');
+  requestAnimationFrame(drawWires);
+  panelTag.textContent = branchLabel(n.branch) + ' · L' + n.level;
+  panelTitle.textContent = n.label;
+  panelPath.textContent = buildPath(id);
+  panelBody.textContent = n.desc;
+  // Mark selected after next render
+  requestAnimationFrame(() => {
+    document.querySelectorAll('.node.selected').forEach(n => n.classList.remove('selected'));
+    const el = document.querySelector(`.node[data-id="${id}"]`);
+    if (el) el.classList.add('selected');
+  });
+}
+
+function branchLabel(b) {
+  return ({sage: 'Strategy Steering', terra: 'SA360 Application', amber: 'Feedback Loop', ink: 'Root'})[b] || '';
+}
+
+function buildPath(id) {
+  const parts = [];
+  let cur = id;
+  while (cur) {
+    parts.unshift(state.byId.get(cur).label);
+    cur = state.parentOf.get(cur);
+  }
+  return parts.join('  ›  ');
+}
+
+/* ================== CONTROLS ================== */
+
+document.getElementById('expandAll').addEventListener('click', () => {
+  state.byId.forEach((n, id) => {
+    if (n.children && n.children.length) state.open.add(id);
+  });
+  render();
+});
+document.getElementById('collapseAll').addEventListener('click', () => {
+  state.open.clear();
+  state.open.add('root');
+  DATA.children.forEach(c => state.open.add(c.id));
+  render();
+});
+
+/* ================== SEARCH ================== */
+
+const qInput = document.getElementById('q');
+qInput.addEventListener('input', () => {
+  const q = qInput.value.trim().toLowerCase();
+  if (!q) {
+    document.querySelectorAll('.node').forEach(n => {
+      n.classList.remove('dimmed', 'match');
+    });
+    return;
+  }
+  // fuzzy: all query chars appear in order inside label
+  function fuzzy(text, q) {
+    text = text.toLowerCase();
+    let i = 0;
+    for (const ch of q) {
+      const idx = text.indexOf(ch, i);
+      if (idx === -1) return false;
+      i = idx + 1;
+    }
+    return true;
+  }
+  // also expand ancestors of matches
+  const matches = new Set();
+  state.byId.forEach((n, id) => {
+    if (fuzzy(n.label, q)) matches.add(id);
+  });
+  // expand ancestors
+  matches.forEach(id => {
+    let cur = state.parentOf.get(id);
+    while (cur) {
+      state.open.add(cur);
+      cur = state.parentOf.get(cur);
+    }
+  });
+  render();
+  // after render, apply classes
+  document.querySelectorAll('.node').forEach(n => {
+    const id = n.dataset.id;
+    if (matches.has(id)) { n.classList.add('match'); n.classList.remove('dimmed'); }
+    else { n.classList.add('dimmed'); n.classList.remove('match'); }
+  });
+});
+
+/* ================== MISC ================== */
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+window.addEventListener('resize', () => requestAnimationFrame(drawWires));
+stageEl.addEventListener('scroll', () => requestAnimationFrame(drawWires));
+
+render();
+// Open the root description by default
+selectNode('root');
+</script>
+</body>
+</html>
